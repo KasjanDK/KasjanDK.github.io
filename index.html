@@ -116,11 +116,13 @@ viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close();});viewe
     }
     return [0,1,2,3].map(side => {
       const dim = side === 0 || side === 2 ? w : h;
-      const limit = Math.min(18, Math.max(3, Math.floor(dim * 0.045)));
+      const limit = side === 0 ? Math.min(40, Math.max(6, Math.floor(dim * 0.085))) : Math.min(18, Math.max(3, Math.floor(dim * 0.045)));
       let inset = 0;
       while (inset <= limit && borderScore(side, inset)) inset++;
       // A wide white field is image content, not a screenshot strip.
-      return inset > 0 && inset <= limit ? inset + 2 : 0; // Include the narrow JPEG transition beside the strip.
+      const detected = inset > 0 && inset <= limit ? inset + 3 : 0;
+      // Remove faint screenshot/framing artifacts missed by the white-pixel test.
+      return side === 0 ? Math.max(detected, Math.ceil(w * 0.045)) : detected;
     });
   }
 
