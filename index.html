@@ -120,7 +120,7 @@ viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close();});viewe
       let inset = 0;
       while (inset <= limit && borderScore(side, inset)) inset++;
       // A wide white field is image content, not a screenshot strip.
-      return inset <= limit ? inset : 0;
+      return inset > 0 && inset <= limit ? inset + 2 : 0; // Include the narrow JPEG transition beside the strip.
     });
   }
 
