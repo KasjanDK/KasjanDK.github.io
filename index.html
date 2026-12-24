@@ -77,5 +77,92 @@ viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close();});viewe
 })();
 </script>
 <script src="./portfolio-photos.js"></script>
+<script>
+// Non-generative, 3x resampling of the recovered portfolio copies.
+// Keep the original JPEG asset file untouched. No external service is used.
+(function () {
+  const groups = new Map();
+  for (const button of document.querySelectorAll('button[data-view]')) {
+    const img = button.querySelector('img');
+    const src = img && img.getAttribute('src');
+    if (!src || !src.startsWith('data:image/')) continue;
+    if (!groups.has(src)) groups.set(src, []);
+    groups.get(src).push({ button, img });
+  }
+
+  const maxDimension = 1600;
+  const pause = () => new Promise(resolve => setTimeout(resolve, 0));
+  async function upscale(src, technical) {
+    const original = new Image();
+    original.src = src;
+    await original.decode();
+    const w = original.naturalWidth, h = original.naturalHeight;
+    if (!w || !h) throw new Error('Image could not be decoded.');
+    const source = document.createElement('canvas');
+    source.width = w; source.height = h;
+    const ctx = source.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(original, 0, 0);
+
+    // Restrained luminance-only unsharp mask. A threshold and cap prevent
+    // accentuating small JPEG artifacts, halos, or inventing new detail.
+    if (!technical) {
+      const frame = ctx.getImageData(0, 0, w, h);
+      const pixels = frame.data;
+      const light = new Float32Array(w * h);
+      for (let p = 0, i = 0; p < light.length; p++, i += 4) {
+        light[p] = 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
+      }
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const p = y * w + x, i = 4 * p;
+          const soft = (4 * light[p] + 2 * (light[p - 1] + light[p + 1] + light[p - w] + light[p + w])
+            + light[p - w - 1] + light[p - w + 1] + light[p + w - 1] + light[p + w + 1]) / 16;
+          const delta = light[p] - soft;
+          if (Math.abs(delta) < 4) continue;
+          const change = Math.max(-9, Math.min(9, 0.34 * delta));
+          pixels[i] += change; pixels[i + 1] += change; pixels[i + 2] += change;
+        }
+      }
+      ctx.putImageData(frame, 0, 0);
+    }
+
+    const factor = Math.min(3, maxDimension / Math.max(w, h));
+    const output = document.createElement('canvas');
+    output.width = Math.round(w * factor);
+    output.height = Math.round(h * factor);
+    const out = output.getContext('2d');
+    out.imageSmoothingEnabled = true;
+    out.imageSmoothingQuality = 'high';
+    out.drawImage(source, 0, 0, output.width, output.height);
+    // Preserve the chart/CAD linework with lossless encoding.
+    const data = technical ? output.toDataURL('image/png') : output.toDataURL('image/webp', 0.96);
+    const result = { data, width: output.width, height: output.height, w, h };
+    source.width = source.height = output.width = output.height = 0;
+    return result;
+  }
+
+  async function enhanceAll() {
+    for (const [src, entries] of groups) {
+      try {
+        const technical = entries.some(({ img }) => /CAD|Gantt|sketch|schedule/i.test(img.alt));
+        const result = await upscale(src, technical);
+        for (const { button, img } of entries) {
+          if (img.getAttribute('src') !== src) continue;
+          img.src = result.data;
+          img.dataset.sourceSize = result.w + 'x' + result.h;
+          img.dataset.enhancedSize = result.width + 'x' + result.height;
+          button.dataset.view = result.data;
+        }
+        const viewerImage = document.getElementById('viewer-image');
+        if (viewerImage && viewerImage.getAttribute('src') === src) viewerImage.src = result.data;
+      } catch (error) {
+        // Leave the recovered source image visible if resampling is unavailable.
+      }
+      await pause();
+    }
+  }
+  enhanceAll();
+})();
+</script>
 </body>
 </html>
