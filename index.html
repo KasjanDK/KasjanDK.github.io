@@ -78,8 +78,9 @@ viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close();});viewe
 </script>
 <script src="./portfolio-photos.js"></script>
 <script>
-// Non-generative, 3x resampling of the recovered portfolio copies.
-// Keep the original JPEG asset file untouched. No external service is used.
+// Faithful photo cleanup from the original recovered copies, not the prior upscale.
+// Narrow white screenshot-edge detection, restrained edge-aware denoising,
+// and high-quality resampling. No generative reconstruction.
 (function () {
   const groups = new Map();
   for (const button of document.querySelectorAll('button[data-view]')) {
@@ -90,53 +91,106 @@ viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close();});viewe
     groups.get(src).push({ button, img });
   }
 
-  const maxDimension = 1600;
   const pause = () => new Promise(resolve => setTimeout(resolve, 0));
-  async function upscale(src, technical) {
+  const maxDimension = 2000;
+  const range = Array.from({ length: 256 }, (_, d) => Math.exp(-(d*d)/(2*19*19)));
+  // Only remove a narrow, nearly white, straight border that transitions back
+  // to the photo. Real white backgrounds and all technical drawings are retained.
+  function findTrim(data, w, h, technical) {
+    if (technical) return [0, 0, 0, 0];
+    function borderScore(side, offset) {
+      const vertical = side === 0 || side === 2;
+      const count = vertical ? h : w;
+      const start = Math.floor(count * 0.025), end = Math.ceil(count * 0.975);
+      let white = 0, brightness = 0, n = 0;
+      for (let k = start; k < end; k++) {
+        const x = vertical ? (side === 0 ? offset : w - 1 - offset) : k;
+        const y = vertical ? k : (side === 1 ? offset : h - 1 - offset);
+        const p = 4 * (y * w + x);
+        const r = data[p], g = data[p+1], b = data[p+2];
+        if (Math.min(r,g,b) >= 218 && Math.max(r,g,b) - Math.min(r,g,b) <= 25) white++;
+        brightness += (r + g + b)/3;
+        n++;
+      }
+      return white/n > 0.87 && brightness/n > 233;
+    }
+    return [0,1,2,3].map(side => {
+      const dim = side === 0 || side === 2 ? w : h;
+      const limit = Math.min(18, Math.max(3, Math.floor(dim * 0.045)));
+      let inset = 0;
+      while (inset <= limit && borderScore(side, inset)) inset++;
+      // A wide white field is image content, not a screenshot strip.
+      return inset <= limit ? inset : 0;
+    });
+  }
+
+  function denoise(ctx, w, h, textured) {
+    const frame = ctx.getImageData(0, 0, w, h);
+    const pixels = frame.data, original = new Uint8ClampedArray(pixels);
+    const blend = textured ? 0.26 : 0.67;
+    // A small bilateral kernel filters nearby similar colors while leaving
+    // strong component boundaries, markings, and material edges intact.
+    for (let y = 1; y < h-1; y++) {
+      for (let x = 1; x < w-1; x++) {
+        const i = 4*(y*w+x), r = original[i], g = original[i+1], b = original[i+2];
+        let tr = r, tg = g, tb = b, weight = 1;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const j = 4*((y+dy)*w+x+dx);
+          const rr = original[j], gg = original[j+1], bb = original[j+2];
+          const d = Math.min(255, Math.round((Math.abs(rr-r)+Math.abs(gg-g)+Math.abs(bb-b))/3));
+          const k = range[d] * (dx && dy ? 0.50 : 0.78);
+          weight += k; tr += k*rr; tg += k*gg; tb += k*bb;
+        }
+        pixels[i] = r + blend*(tr/weight-r);
+        pixels[i+1] = g + blend*(tg/weight-g);
+        pixels[i+2] = b + blend*(tb/weight-b);
+      }
+    }
+    // Do not re-sharpen the compression noise. Restore only a little local
+    // luminance contrast at already-present edges, after the noise reduction.
+    const lum = new Float32Array(w*h);
+    for (let p=0,i=0;p<lum.length;p++,i+=4)
+      lum[p] = 0.2126*pixels[i]+0.7152*pixels[i+1]+0.0722*pixels[i+2];
+    for (let y=1;y<h-1;y++) for(let x=1;x<w-1;x++) {
+      const p=y*w+x,i=4*p;
+      const detail=lum[p]-(4*lum[p]+2*(lum[p-1]+lum[p+1]+lum[p-w]+lum[p+w])+lum[p-w-1]+lum[p-w+1]+lum[p+w-1]+lum[p+w+1])/16;
+      if (Math.abs(detail)<7) continue;
+      const change=Math.max(-4,Math.min(4,detail*0.17));
+      pixels[i]+=change; pixels[i+1]+=change; pixels[i+2]+=change;
+    }
+    ctx.putImageData(frame, 0, 0);
+  }
+
+  async function enhance(src, technical, textured) {
     const original = new Image();
     original.src = src;
     await original.decode();
-    const w = original.naturalWidth, h = original.naturalHeight;
-    if (!w || !h) throw new Error('Image could not be decoded.');
+    const ow = original.naturalWidth, oh = original.naturalHeight;
+    if (!ow || !oh) throw new Error('Image could not be decoded.');
+    const raw = document.createElement('canvas');
+    raw.width = ow; raw.height = oh;
+    const rctx = raw.getContext('2d', { willReadFrequently: true });
+    rctx.drawImage(original, 0, 0);
+    const trim = findTrim(rctx.getImageData(0,0,ow,oh).data, ow, oh, technical);
+    const [left, top, right, bottom] = trim;
+    const w = ow-left-right, h = oh-top-bottom;
     const source = document.createElement('canvas');
     source.width = w; source.height = h;
     const ctx = source.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(original, 0, 0);
+    ctx.drawImage(raw,left,top,w,h,0,0,w,h);
+    raw.width = raw.height = 0;
+    if (!technical) denoise(ctx, w, h, textured);
 
-    // Restrained luminance-only unsharp mask. A threshold and cap prevent
-    // accentuating small JPEG artifacts, halos, or inventing new detail.
-    if (!technical) {
-      const frame = ctx.getImageData(0, 0, w, h);
-      const pixels = frame.data;
-      const light = new Float32Array(w * h);
-      for (let p = 0, i = 0; p < light.length; p++, i += 4) {
-        light[p] = 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
-      }
-      for (let y = 1; y < h - 1; y++) {
-        for (let x = 1; x < w - 1; x++) {
-          const p = y * w + x, i = 4 * p;
-          const soft = (4 * light[p] + 2 * (light[p - 1] + light[p + 1] + light[p - w] + light[p + w])
-            + light[p - w - 1] + light[p - w + 1] + light[p + w - 1] + light[p + w + 1]) / 16;
-          const delta = light[p] - soft;
-          if (Math.abs(delta) < 4) continue;
-          const change = Math.max(-9, Math.min(9, 0.34 * delta));
-          pixels[i] += change; pixels[i + 1] += change; pixels[i + 2] += change;
-        }
-      }
-      ctx.putImageData(frame, 0, 0);
-    }
-
-    const factor = Math.min(3, maxDimension / Math.max(w, h));
+    const factor = Math.min(4, maxDimension/Math.max(w,h));
     const output = document.createElement('canvas');
-    output.width = Math.round(w * factor);
-    output.height = Math.round(h * factor);
+    output.width=Math.round(w*factor); output.height=Math.round(h*factor);
     const out = output.getContext('2d');
     out.imageSmoothingEnabled = true;
     out.imageSmoothingQuality = 'high';
-    out.drawImage(source, 0, 0, output.width, output.height);
-    // Preserve the chart/CAD linework with lossless encoding.
+    out.drawImage(source,0,0,output.width,output.height);
     const data = technical ? output.toDataURL('image/png') : output.toDataURL('image/webp', 0.96);
-    const result = { data, width: output.width, height: output.height, w, h };
+    const result = { data, width:output.width, height:output.height, ow, oh, trim };
     source.width = source.height = output.width = output.height = 0;
     return result;
   }
@@ -144,19 +198,21 @@ viewer.addEventListener('click',e=>{if(e.target===viewer)viewer.close();});viewe
   async function enhanceAll() {
     for (const [src, entries] of groups) {
       try {
-        const technical = entries.some(({ img }) => /CAD|Gantt|sketch|schedule/i.test(img.alt));
-        const result = await upscale(src, technical);
-        for (const { button, img } of entries) {
+        const technical = entries.some(({img}) => /CAD|Gantt|sketch|schedule/i.test(img.alt));
+        const textured = entries.some(({img}) => /material close-up|physical footwear|circular footwear/i.test(img.alt));
+        const result = await enhance(src, technical, textured);
+        for (const {button,img} of entries) {
           if (img.getAttribute('src') !== src) continue;
           img.src = result.data;
-          img.dataset.sourceSize = result.w + 'x' + result.h;
-          img.dataset.enhancedSize = result.width + 'x' + result.height;
+          img.dataset.sourceSize = result.ow+'x'+result.oh;
+          img.dataset.trimmedEdges = result.trim.join(',');
+          img.dataset.enhancedSize = result.width+'x'+result.height;
           button.dataset.view = result.data;
         }
-        const viewerImage = document.getElementById('viewer-image');
+        const viewerImage=document.getElementById('viewer-image');
         if (viewerImage && viewerImage.getAttribute('src') === src) viewerImage.src = result.data;
-      } catch (error) {
-        // Leave the recovered source image visible if resampling is unavailable.
+      } catch(error) {
+        // Keep the unmodified source visible if refinement is unsupported.
       }
       await pause();
     }
