@@ -262,7 +262,7 @@
         transform:translate(-5px,-5px)
       }
       .hero-media .photo {
-        aspect-ratio:4/3;
+        aspect-ratio:16/10;
         border-radius:20px;
         object-fit:cover;
         box-shadow:0 25px 90px #0007
@@ -279,6 +279,80 @@
         color:var(--accent);
         font-weight:650
       }
+      .hero-media .photo img {
+        object-fit:contain;
+        background:#0a1624;
+      }
+      .hero-media .photo:hover img {
+        transform:none;
+      }
+      .hero-caption {
+        gap:12px;
+        min-height:42px;
+      }
+      .hero-caption a {
+        white-space:nowrap;
+      }
+      .hero-controls {
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        gap:12px;
+        padding-top:14px;
+      }
+      .hero-dots {
+        display:flex;
+        align-items:center;
+        gap:5px;
+      }
+      .hero-dot {
+        position:relative;
+        width:25px;
+        height:25px;
+        padding:0;
+        border:0;
+        background:transparent;
+        border-radius:50%;
+      }
+      .hero-dot::after {
+        content:"";
+        display:block;
+        width:9px;
+        height:9px;
+        margin:auto;
+        border-radius:10px;
+        background:#648094;
+        transition:width .25s,background .25s;
+      }
+      .hero-dot:hover::after {
+        background:#c5e5e7;
+      }
+      .hero-dot[aria-current="true"]::after {
+        width:22px;
+        background:var(--accent);
+      }
+      .hero-toggle {
+        width:30px;
+        height:30px;
+        border:1px solid var(--line);
+        border-radius:50%;
+        background:var(--surface);
+        color:var(--muted);
+        font-size:12px;
+        line-height:1;
+      }
+      .hero-toggle:hover {
+        color:var(--accent);
+        border-color:var(--accent);
+      }
+      .hero-media .photo img.hero-fade {
+        animation:heroFade .55s var(--ease) both;
+      }
+      @keyframes heroFade {
+        from { opacity:.28; }
+        to { opacity:1; }
+      }
+
       @keyframes flyIn {
         from {
           opacity:0;
@@ -919,7 +993,18 @@
               aria-label="Enlarge R.O.B.E.R.T.O. all-terrain radio-controlled vehicle"
             ><img  alt="R.O.B.E.R.T.O. all-terrain radio-controlled vehicle" loading="lazy" decoding="async"><span class="zoom" aria-hidden="true">↗</span></button>
             <div class="hero-caption">
-              <span>R.O.B.E.R.T.O. · Robotics project</span><a href="#roberto">View project ↗</a>
+              <span id="hero-project-caption">R.O.B.E.R.T.O. · Robotics project</span><a id="hero-project-link" href="#roberto">View project ↗</a>
+            </div>
+            <div class="hero-controls" aria-label="Project slideshow controls">
+              <div class="hero-dots" role="group" aria-label="Select project">
+                <button class="hero-dot" type="button" aria-label="Show R.O.B.E.R.T.O." aria-current="true"></button>
+                <button class="hero-dot" type="button" aria-label="Show Smart Walker and Bedrail"></button>
+                <button class="hero-dot" type="button" aria-label="Show Mars Rover and Lander"></button>
+                <button class="hero-dot" type="button" aria-label="Show Circular Footwear Design"></button>
+                <button class="hero-dot" type="button" aria-label="Show Hand-Cranked Generator"></button>
+                <button class="hero-dot" type="button" aria-label="Show EHD Airflow Prototype"></button>
+              </div>
+              <button class="hero-toggle" type="button" aria-label="Pause slideshow" title="Pause slideshow">Ⅱ</button>
             </div>
           </div>
         </div>
@@ -1524,7 +1609,7 @@
         button.querySelector("img").src = roverPhoto;
         button.dataset.view = roverPhoto;
         button.dataset.photoReady = "true";
-        button.style.aspectRatio = "1224 / 676";
+        if (button.dataset.gallery !== "hero") button.style.aspectRatio = "1224 / 676";
       }
     </script>
     <script>
@@ -1670,6 +1755,92 @@
           }
         }
         enhanceAll();
+      })();
+    </script>
+    <script>
+      (function () {
+        const showcase = document.querySelector('.hero-media');
+        const photo = showcase.querySelector('.photo');
+        const img = photo.querySelector('img');
+        const caption = document.getElementById('hero-project-caption');
+        const projectLink = document.getElementById('hero-project-link');
+        const dots = Array.from(showcase.querySelectorAll('.hero-dot'));
+        const toggle = showcase.querySelector('.hero-toggle');
+        const viewer = document.getElementById('viewer');
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+        const projects = [
+          { id:'roberto', label:'R.O.B.E.R.T.O. · Robotics project', source:'#roberto .photo.featured img' },
+          { id:'smart-walker', label:'Smart Walker & Bedrail · APSC 171', source:'#smart-walker video[poster]' },
+          { id:'mars-rover', label:'Mars Rover & Lander · APSC 171', source:'#mars-rover .photo.featured img' },
+          { id:'footwear', label:'Circular Footwear Design · APSC 169', source:'#footwear .photo.featured img' },
+          { id:'generator', label:'Hand-Cranked Generator', source:'#generator .photo.featured img' },
+          { id:'ehd', label:'EHD Airflow Prototype', source:'#ehd .photo.featured img' }
+        ];
+        let current = 0;
+        let timer;
+        let paused = reduced.matches;
+        function getImage(project) {
+          const element = document.querySelector(project.source);
+          if (!element) return null;
+          return element.tagName === 'VIDEO' ? element.getAttribute('poster') : element.getAttribute('src');
+        }
+        function display(index, animate = true) {
+          const project = projects[index];
+          const source = getImage(project);
+          if (!source || source === 'local') return;
+          current = index;
+          img.src = source;
+          img.alt = project.label;
+          photo.dataset.view = source;
+          photo.dataset.caption = project.label;
+          photo.setAttribute('aria-label', 'Enlarge ' + project.label);
+          caption.textContent = project.label;
+          projectLink.href = '#' + project.id;
+          dots.forEach((dot, i) => dot.setAttribute('aria-current', String(i === index)));
+          if (animate && !reduced.matches) {
+            img.classList.remove('hero-fade');
+            void img.offsetWidth;
+            img.classList.add('hero-fade');
+          }
+        }
+        function schedule() {
+          clearTimeout(timer);
+          if (paused || document.hidden || viewer.open) return;
+          timer = setTimeout(() => {
+            display((current + 1) % projects.length);
+            schedule();
+          }, 5000);
+        }
+        function syncToggle() {
+          toggle.textContent = paused ? '▶' : 'Ⅱ';
+          const label = paused ? 'Play slideshow' : 'Pause slideshow';
+          toggle.title = label;
+          toggle.setAttribute('aria-label', label);
+        }
+        dots.forEach((dot, index) => {
+          dot.addEventListener('click', () => { display(index); schedule(); });
+          dot.addEventListener('keydown', event => {
+            if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+            event.preventDefault();
+            const target = event.key === 'Home' ? 0 : event.key === 'End' ? dots.length - 1 :
+              (index + (event.key === 'ArrowRight' ? 1 : -1) + dots.length) % dots.length;
+            dots[target].focus();
+            display(target);
+            schedule();
+          });
+        });
+        toggle.addEventListener('click', () => { paused = !paused; syncToggle(); schedule(); });
+        photo.addEventListener('click', () => clearTimeout(timer));
+        viewer.addEventListener('close', schedule);
+        document.addEventListener('visibilitychange', schedule);
+        reduced.addEventListener('change', event => {
+          if (event.matches) paused = true;
+          syncToggle();
+          schedule();
+        });
+        display(0, false);
+        syncToggle();
+        schedule();
       })();
     </script>
   </body>
