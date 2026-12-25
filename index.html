@@ -1773,7 +1773,7 @@
         const reduced = matchMedia('(prefers-reduced-motion: reduce)');
         const projects = [
           { id:'roberto', label:'R.O.B.E.R.T.O. · Robotics project', source:'#roberto .photo.featured img' },
-          { id:'smart-walker', label:'Smart Walker & Bedrail · APSC 171', source:'#smart-walker video[poster]' },
+          { id:'smart-walker', label:'Smart Walker & Bedrail · APSC 171', image:'./apsc171-walker-demo.jpg' },
           { id:'mars-rover', label:'Mars Rover & Lander · APSC 171', source:'#mars-rover .photo.featured img' },
           { id:'footwear', label:'Circular Footwear Design · APSC 169', source:'#footwear .photo.featured img' },
           { id:'generator', label:'Hand-Cranked Generator', source:'#generator .photo.featured img' },
@@ -1783,6 +1783,7 @@
         let timer;
         let paused = reduced.matches;
         function getImage(project) {
+          if (project.image) return project.image;
           const element = document.querySelector(project.source);
           if (!element) return null;
           return element.tagName === 'VIDEO' ? element.getAttribute('poster') : element.getAttribute('src');
