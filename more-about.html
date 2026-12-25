@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#091320">
+  <title>More About Me | Kasjan Kwapich</title>
+  <style>
+    :root {
+      color-scheme:dark;
+      --bg:#091320;
+      --surface:#111f30;
+      --line:#273c50;
+      --ink:#f2f6f9;
+      --muted:#a9bbcc;
+      --accent:#64d9d3;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.65 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    a { color:inherit; text-decoration:none; }
+    button { font:inherit; cursor:pointer; }
+    :is(a,button,video):focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
+    .wrap { width:min(1160px,calc(100% - 64px)); margin:0 auto; }
+    header { position:sticky; z-index:10; top:0; background:rgba(9,19,32,.92); backdrop-filter:blur(18px); border-bottom:1px solid var(--line); }
+    nav { display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:74px; }
+    .brand { font-weight:700; display:flex; align-items:center; gap:12px; font-size:15px; }
+    .mark { display:grid; place-items:center; width:37px; height:37px; border:1px solid #5c8d9e; border-radius:9px; background:#112d3b; color:var(--accent); font-size:13px; }
+    .navlinks { display:flex; align-items:center; gap:26px; font-size:14px; color:var(--muted); }
+    .navlinks a:hover,.navlinks [aria-current] { color:var(--accent); }
+    .contact-nav { padding:9px 18px; border:1px solid #517c8a; border-radius:8px; color:var(--ink); }
+    main { padding:72px 0 82px; }
+    h1,h2 { line-height:1.12; letter-spacing:-.04em; margin:0; }
+    h1 { font-size:clamp(42px,7vw,78px); margin-bottom:32px; }
+    h2 { font-size:clamp(28px,4vw,40px); }
+    .intro { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:26px; align-items:stretch; }
+    .cat-media,.slide-media { background:#070e17; border:1px solid var(--line); border-radius:18px; overflow:hidden; display:grid; place-items:center; }
+    .cat-media img { width:100%; height:auto; max-height:520px; object-fit:contain; display:block; }
+    .caption { margin:0; border:1px solid var(--line); border-radius:18px; background:linear-gradient(140deg,#14263a,#111f30); color:var(--ink); padding:32px; min-width:0; font-size:clamp(18px,2.6vw,25px); overflow-wrap:anywhere; }
+    .intro .caption { display:flex; align-items:center; }
+    .gallery { margin-top:76px; }
+    .gallery-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
+    .slide { display:grid; grid-template-columns:minmax(0,1.75fr) minmax(0,1fr); gap:20px; margin:0; animation:arrive .32s ease both; }
+    [hidden] { display:none !important; }
+    .slide-media { min-width:0; height:clamp(300px,55vw,560px); }
+    .slide-media img,.slide-media video { width:100%; height:100%; min-width:0; min-height:0; object-fit:contain; display:block; }
+    .slide .caption { display:flex; align-items:center; }
+    .controls { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:18px; }
+    .controls button { border:1px solid #517c8a; background:var(--surface); color:var(--ink); padding:10px 17px; border-radius:9px; transition:background .2s,color .2s; }
+    .controls button:hover { color:var(--bg); background:var(--accent); }
+    .counter { color:var(--muted); font-variant-numeric:tabular-nums; }
+    .gallery-progress { margin-top:18px; height:3px; background:var(--line); border-radius:20px; overflow:hidden; }
+    #gallery-fill { height:100%; width:4.1667%; background:linear-gradient(90deg,#75acff,var(--accent)); transition:width .25s; }
+    footer { border-top:1px solid var(--line); color:var(--muted); font-size:14px; }
+    footer .wrap { display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; padding:24px 0; }
+    footer a:hover { color:var(--accent); }
+    @keyframes arrive { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+    @media(max-width:760px) {
+      .wrap { width:calc(100% - 32px); }
+      nav { flex-wrap:wrap; padding:9px 0; gap:9px; min-height:64px; }
+      .brand { font-size:13px; gap:7px; }
+      .mark { width:30px; height:30px; }
+      .navlinks { flex-wrap:wrap; gap:13px; font-size:12px; }
+      .contact-nav { padding:6px 9px; }
+      main { padding:40px 0 60px; }
+      .intro,.slide { grid-template-columns:1fr; gap:12px; }
+      .caption { padding:20px; min-height:86px; }
+      .slide-media { height:clamp(300px,105vw,500px); }
+      .gallery { margin-top:48px; }
+    }
+    @media(prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
+  </style>
+</head>
+<body>
+  <header>
+    <nav class="wrap" aria-label="Main navigation">
+      <a class="brand" href="./index.html#home"><span class="mark">KK</span> Kasjan Kwapich</a>
+      <div class="navlinks">
+        <a href="./index.html#about">About</a>
+        <a href="./more-about.html" aria-current="page">More About Me</a>
+        <a href="./index.html#projects">Projects</a>
+        <a href="./index.html#contact" class="contact-nav">Contact</a>
+      </div>
+    </nav>
+  </header>
+  <main class="wrap">
+    <h1>More About Me</h1>
+    <section class="intro" aria-label="Cat photo">
+      <div class="cat-media"><img src="./about-cat.jpg" alt="Holding a cat" decoding="async"></div>
+      <div class="caption">cat pic</div>
+    </section>
+    <section class="gallery" aria-label="Photo and video slideshow">
+      <div class="gallery-heading"><h2>Photo &amp; video gallery</h2></div>
+      <div id="slides">
+          <figure class="slide">
+            <div class="slide-media"><img src="./about-guitar.jpg" alt="Playing electric guitar" decoding="async" loading="eager"></div>
+            <figcaption class="caption">Playing electric guitar</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><video src="./about-sailing.mp4" controls playsinline preload="metadata" aria-label="Sailing"></video></div>
+            <figcaption class="caption">Sailing</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-rock.jpg" alt="On a rock in a stream" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">On a rock in a stream</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><video src="./about-forest.mp4" controls playsinline preload="metadata" aria-label="A fallen tree in the woods"></video></div>
+            <figcaption class="caption">A fallen tree in the woods</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><video src="./about-skiing.mp4" controls playsinline preload="metadata" aria-label="Skiing through snowy trees"></video></div>
+            <figcaption class="caption">Skiing through snowy trees</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-camera.jpg" alt="Photography in the mountains" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Photography in the mountains</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-sailboat.jpg" alt="Sailboat at the shore" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Sailboat at the shore</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-lake.jpg" alt="Mountain lake and dock" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Mountain lake and dock</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-sunset.jpg" alt="Lakeside at sunset" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Lakeside at sunset</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-evening.jpg" alt="Evening by the lake" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Evening by the lake</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-shoreline.jpg" alt="Rocky shoreline" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Rocky shoreline</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-boulder.jpg" alt="On a boulder with friends" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">On a boulder with friends</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-cockpit.jpg" alt="Inside a cockpit" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Inside a cockpit</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-range.jpg" alt="At the shooting range" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">At the shooting range</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-night-vision.jpg" alt="Night vision equipment" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Night vision equipment</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-woods.jpg" alt="Night vision in the woods" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Night vision in the woods</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-stars.jpg" alt="Night sky" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Night sky</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-field.jpg" alt="Open field at dusk" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Open field at dusk</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-night.jpg" alt="Outdoors at night" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Outdoors at night</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-square.jpg" alt="Historic city square" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Historic city square</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-riverside.jpg" alt="Riverside architecture at dusk" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Riverside architecture at dusk</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-brick.jpg" alt="Historic brick architecture" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Historic brick architecture</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-organ.jpg" alt="Church pipe organ" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">Church pipe organ</figcaption>
+          </figure>
+          <figure class="slide" hidden>
+            <div class="slide-media"><img src="./about-outdoors.jpg" alt="A shoulder ride outdoors" decoding="async" loading="lazy"></div>
+            <figcaption class="caption">A shoulder ride outdoors</figcaption>
+          </figure>
+      </div>
+      <div class="controls">
+        <button id="previous" type="button" aria-label="Previous slide">← Previous</button>
+        <span class="counter" id="counter" aria-live="polite">1 / 24</span>
+        <button id="next" type="button" aria-label="Next slide">Next →</button>
+      </div>
+      <div class="gallery-progress" aria-hidden="true"><div id="gallery-fill"></div></div>
+    </section>
+  </main>
+  <footer><div class="wrap"><span>© Kasjan Kwapich</span><a href="./index.html">Back to portfolio ↑</a></div></footer>
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    const fill = document.getElementById('gallery-fill');
+    let current = 0;
+    function showSlide(index) {
+      slides[current].querySelector('video')?.pause();
+      slides[current].hidden = true;
+      current = (index + slides.length) % slides.length;
+      slides[current].hidden = false;
+      counter.textContent = `${current + 1} / ${slides.length}`;
+      fill.style.width = `${(current + 1) / slides.length * 100}%`;
+    }
+    document.getElementById('previous').addEventListener('click', () => showSlide(current - 1));
+    document.getElementById('next').addEventListener('click', () => showSlide(current + 1));
+    document.addEventListener('keydown', event => {
+      if (event.target.closest('video, input, textarea, select, [contenteditable]')) return;
+      if (event.key === 'ArrowLeft') { event.preventDefault(); showSlide(current - 1); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); showSlide(current + 1); }
+    });
+  </script>
+</body>
+</html>
